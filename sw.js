@@ -1,5 +1,5 @@
 // Modo offline e recebimento de arquivos pelo "Compartilhar" do Android.
-const VERSION = "dgp-etiquetas-v1.1.2";
+const VERSION = "dgp-etiquetas-v1.1.3";
 const FILES = [
   "./",
   "index.html",
@@ -18,7 +18,6 @@ const FILES = [
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png",
-  "img/hero.webp",
   "vendor/zpl-renderer.js",
   "vendor/jspdf.umd.min.js",
   "vendor/pdfjs/pdf.min.mjs",
