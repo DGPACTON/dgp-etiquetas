@@ -7,7 +7,7 @@ import {
 } from "./printer.js";
 import { listHistory, getHistoryFile, addHistory } from "./store.js";
 
-const VERSION = "1.1.3";
+const VERSION = "1.1.4";
 const $ = id => document.getElementById(id);
 
 const ROLL_LAYOUTS = {
@@ -67,7 +67,10 @@ function buildProfiles() {
   const make = p => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "profile"; b.dataset.profile = p.id;
-    b.innerHTML = `<span class="p-icon">${icon(p.id)}</span><b>${p.name}</b><span class="p-desc">${p.desc}</span>` +
+    // No celular some o "Etiqueta " do nome e aparece só o tamanho (ex.: SKU · 40×25).
+    const name = p.name.startsWith("Etiqueta ") ? `<span class="p-pre">Etiqueta </span>${p.name.slice(9)}` : p.name;
+    const size = p.id === "custom" ? "do arquivo" : `${p.labelW}×${p.labelH}`;
+    b.innerHTML = `<span class="p-icon">${icon(p.id)}</span><b>${name}</b><span class="p-desc">${p.desc}</span><span class="p-size">${size}</span>` +
       `${p.tag ? `<span class="tag">${p.tag}</span>` : ""}` +
       `<span class="check"><svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>`;
     b.addEventListener("click", () => chooseProfile(p.id));
@@ -339,13 +342,17 @@ async function refreshPreview(direction = 0) {
 function fitFrame() {
   const img = $("previewImg"), stage = $("previewStage"), frame = $("previewFrame");
   if (!img.naturalWidth || $("jobCard").hidden) return;
+  stage.style.height = "";
   const cs = getComputedStyle(stage);
+  const padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const h = stage.clientHeight - padV;
   const ratio = img.naturalWidth / img.naturalHeight;
   const fw = Math.max(40, Math.min(w, h * ratio, 900));
   frame.style.width = `${Math.round(fw)}px`;
   frame.style.height = `${Math.round(fw / ratio)}px`;
+  // No celular a área da prévia encolhe para o tamanho da etiqueta (a SKU larga não fica num quadro enorme).
+  if (matchMedia("(max-width: 979px)").matches) stage.style.height = `${Math.round(fw / ratio + padV + 28)}px`;
 }
 
 // Faixa de miniaturas de todas as etiquetas (toque para ir direto a uma delas).

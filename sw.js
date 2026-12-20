@@ -1,5 +1,5 @@
 // Modo offline e recebimento de arquivos pelo "Compartilhar" do Android.
-const VERSION = "dgp-etiquetas-v1.1.3";
+const VERSION = "dgp-etiquetas-v1.1.4";
 const FILES = [
   "./",
   "index.html",
