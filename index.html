@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DGP Etiquetas</title>
+  <meta name="theme-color" content="#0A1222">
+  <meta name="description" content="Converte e imprime etiquetas ZPL e PDF do Mercado Livre, Amazon, Shopee e TikTok Shop direto na impressora térmica.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DGP Etiquetas">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9A3D"/><stop offset="1" stop-color="#FF7A00"/></linearGradient>
+      <linearGradient id="gNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23314F"/><stop offset="1" stop-color="#0A1222"/></linearGradient>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo"><img src="icons/logo-dgp.png" alt="DGP"></span>
+      <span class="brand-title">Etiquetas</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="printerChip" class="printer-chip" type="button" aria-label="Impressora">
+        <span class="dot"></span><span id="printerChipText">Conectar impressora</span>
+      </button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="Configurações">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- COLUNA 1 -->
+    <section class="col">
+      <div id="dropZone" class="hero" tabindex="0">
+        <input id="fileInput" type="file" accept=".zpl,.txt,.prn,.pdf,application/pdf,text/plain,image/png,image/jpeg" multiple hidden>
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-text">
+          <span class="eyebrow">Impressão térmica</span>
+          <h1>Abra a etiqueta e imprima <em>em 3 toques</em></h1>
+          <ol class="steps" aria-label="Como funciona">
+            <li><span>1</span>Abrir</li>
+            <li><span>2</span>Conferir</li>
+            <li><span>3</span>Imprimir</li>
+          </ol>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img id="heroImg" src="img/hero.webp" alt="" onerror="this.remove()">
+          <svg class="printer-art" viewBox="0 0 220 170">
+            <ellipse cx="110" cy="158" rx="82" ry="8" fill="rgba(0,0,0,.35)"/>
+            <rect x="34" y="60" width="152" height="88" rx="18" fill="url(#gNavy)" stroke="#33446a" stroke-width="2"/>
+            <rect x="34" y="60" width="152" height="26" rx="13" fill="#2b3b5e"/>
+            <rect x="56" y="72" width="108" height="6" rx="3" fill="#0A1222"/>
+            <circle cx="160" cy="118" r="7" fill="url(#gOrange)"/>
+            <rect x="52" y="112" width="40" height="6" rx="3" fill="#33446a"/>
+            <g class="paper">
+              <rect x="64" y="10" width="92" height="66" rx="6" fill="#fff"/>
+              <rect x="74" y="22" width="44" height="6" rx="3" fill="#0A1222"/>
+              <rect x="74" y="34" width="60" height="4" rx="2" fill="#c5ccd8"/>
+              <g fill="#0A1222"><rect x="74" y="46" width="3" height="18"/><rect x="80" y="46" width="2" height="18"/><rect x="85" y="46" width="4" height="18"/><rect x="92" y="46" width="2" height="18"/><rect x="97" y="46" width="3" height="18"/><rect x="103" y="46" width="2" height="18"/><rect x="108" y="46" width="4" height="18"/><rect x="115" y="46" width="2" height="18"/><rect x="120" y="46" width="3" height="18"/><rect x="126" y="46" width="2" height="18"/><rect x="131" y="46" width="4" height="18"/></g>
+              <rect x="138" y="20" width="10" height="10" rx="2" fill="url(#gOrange)"/>
+            </g>
+          </svg>
+        </div>
+        <div class="hero-actions">
+          <button id="openBtn" class="btn btn-primary btn-xl btn-shine" type="button">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM12 11l4 4h-3v4h-2v-4H8z"/></svg>
+            Abrir arquivo da etiqueta
+          </button>
+          <p class="hero-hint"><span class="only-desktop">Ou arraste o arquivo para cá · </span>ZPL, TXT, PRN, PDF ou imagem</p>
+          <p class="hero-hint" id="shareHint">No Android: no arquivo, toque em <b>Compartilhar → DGP Etiquetas</b></p>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <div class="card-title">
+          <div class="title-with-mark"><span class="mark ml"></span><h2>Mercado Livre</h2></div>
+          <span class="muted">Escolha o tipo de etiqueta</span>
+        </div>
+        <div id="profilesMl" class="profile-grid"></div>
+        <details class="others">
+          <summary><span>Outros marketplaces</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg></summary>
+          <div id="profilesOther" class="profile-grid"></div>
+        </details>
+      </div>
+
+      <div class="card reveal" id="historyCard" hidden>
+        <div class="card-title"><h2>Últimos arquivos</h2><span class="muted">Toque para reimprimir</span></div>
+        <ul id="historyList" class="history"></ul>
+      </div>
+    </section>
+
+    <!-- COLUNA 2 -->
+    <section class="col">
+      <div id="emptyJob" class="card empty-job reveal">
+        <div class="empty-art" aria-hidden="true">
+          <div class="ghost-label l1"></div><div class="ghost-label l2"></div><div class="ghost-label l3"></div>
+        </div>
+        <h3>Nenhuma etiqueta aberta</h3>
+        <p>Abra o arquivo baixado do marketplace. A prévia aparece aqui, pronta para imprimir.</p>
+      </div>
+
+      <div id="jobCard" class="card job" hidden>
+        <div class="job-head">
+          <div class="job-file">
+            <span id="jobKind" class="kind-badge">ZPL</span>
+            <span id="jobName" class="job-name">arquivo.txt</span>
+          </div>
+          <button id="closeJobBtn" class="btn btn-ghost btn-sm" type="button">Trocar arquivo</button>
+        </div>
+        <div class="detected">
+          <div><span class="muted">Tipo</span><b id="jobProfile">—</b></div>
+          <div><span class="muted">Tamanho</span><b id="jobSize">—</b></div>
+          <div><span class="muted">Etiquetas</span><b id="jobCount">—</b></div>
+        </div>
+        <div id="customSize" class="custom-size" hidden>
+          <label>Largura (mm)<input id="customW" type="number" min="10" max="220" step="0.5"></label>
+          <label>Altura (mm)<input id="customH" type="number" min="10" max="300" step="0.5"></label>
+          <label>Colunas<select id="customCols"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+        </div>
+        <p id="jobWarning" class="warning" hidden></p>
+
+        <div class="preview">
+          <div class="preview-stage" id="previewStage">
+            <button id="prevBtn" class="nav-btn left" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+            <div class="paper-wrap"><img id="previewImg" alt="Prévia da etiqueta"></div>
+            <button id="nextBtn" class="nav-btn right" type="button" aria-label="Próxima"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
+            <div id="previewLoading" class="preview-loading"><span class="spinner"></span></div>
+          </div>
+          <div class="preview-meta">
+            <span id="previewPos">—</span>
+            <div class="mini-progress"><div id="previewBar"></div></div>
+          </div>
+        </div>
+
+        <div class="print-options">
+          <div class="seg" role="radiogroup" aria-label="Quais imprimir">
+            <span class="seg-thumb" id="segThumb"></span>
+            <button type="button" class="seg-btn active" data-range="all">Todas</button>
+            <button type="button" class="seg-btn" data-range="current">Só esta</button>
+            <button type="button" class="seg-btn" data-range="custom">Intervalo</button>
+          </div>
+          <div id="rangeInputs" class="range-inputs" hidden>
+            <label>De <input id="rangeFrom" type="number" min="1" value="1"></label>
+            <label>até <input id="rangeTo" type="number" min="1" value="1"></label>
+            <span id="rangeUnit" class="muted">etiquetas</span>
+          </div>
+          <div class="copies">
+            <span>Cópias de cada</span>
+            <span class="stepper">
+              <button type="button" id="copiesMinus" aria-label="Menos">−</button>
+              <input id="copies" type="number" min="1" max="99" value="1" aria-label="Cópias">
+              <button type="button" id="copiesPlus" aria-label="Mais">+</button>
+            </span>
+          </div>
+        </div>
+
+        <button id="printBtn" class="btn btn-primary btn-xl btn-shine print-main" type="button">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12z"/></svg>
+          <span id="printBtnText">Imprimir</span>
+        </button>
+        <div class="secondary-actions">
+          <button id="pdfBtn" class="btn btn-secondary" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5zm7-3 5-5h-3V4h-4v8H7z"/></svg>Baixar PDF</button>
+          <button id="sharePdfBtn" class="btn btn-secondary" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>Compartilhar PDF</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="mobileBar" class="mobile-bar" hidden>
+    <button id="printBtnMobile" class="btn btn-primary btn-xl btn-shine" type="button">Imprimir</button>
+  </div>
+
+  <footer class="foot">
+    <span class="lock">🔒</span> Tudo é processado neste aparelho. Nenhum arquivo é enviado para a internet.
+    <span id="appVersion"></span>
+  </footer>
+
+  <!-- Configurações / impressora -->
+  <dialog id="settingsDialog" class="sheet">
+    <form method="dialog" class="sheet-inner" id="settingsForm">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Impressora</h2>
+        <button class="icon-btn dark" value="close" aria-label="Fechar">✕</button>
+      </div>
+
+      <section class="sheet-section">
+        <div id="connStatus" class="conn-status"><span class="dot"></span><span id="connStatusText">Nenhuma impressora conectada.</span></div>
+        <div class="conn-buttons">
+          <button id="connectSerialBtn" class="btn btn-primary" type="button">Conectar pelo PC (Bluetooth/USB)</button>
+          <button id="connectBleBtn" class="btn btn-primary" type="button">Conectar por Bluetooth</button>
+          <button id="disconnectBtn" class="btn btn-ghost" type="button" hidden>Desconectar</button>
+        </div>
+        <p id="connHelp" class="help"></p>
+      </section>
+
+      <section class="sheet-section">
+        <h3>Configuração</h3>
+        <div class="form-grid">
+          <label>Linguagem da impressora
+            <select id="setLang">
+              <option value="tspl">TSPL (Tomate, Elgin L42, Knup, Xprinter…)</option>
+              <option value="zpl">ZPL (Zebra, Elgin, Argox…)</option>
+            </select>
+          </label>
+          <label>Resolução da impressora
+            <select id="setDpmm">
+              <option value="8">203 dpi</option>
+              <option value="12">300 dpi</option>
+            </select>
+          </label>
+          <label>Escurecimento <output id="densityOut">8</output>
+            <input id="setDensity" type="range" min="1" max="15" value="8">
+          </label>
+          <label>Velocidade <output id="speedOut">4</output>
+            <input id="setSpeed" type="range" min="2" max="6" value="4">
+          </label>
+          <label class="check"><input id="setRotate" type="checkbox"><span class="switch"></span> Girar 180° (se sair de cabeça para baixo)</label>
+          <label class="check"><input id="setReinforce" type="checkbox"><span class="switch"></span> Reforçar preto (textos finos)</label>
+        </div>
+      </section>
+
+      <section class="sheet-section">
+        <h3>Alinhamento do rolo</h3>
+        <p class="help">Imprima o teste: a moldura deve ficar com a mesma folga dos dois lados. Se estiver torta, ajuste e teste de novo.</p>
+        <label>Rolo
+          <select id="calibRoll">
+            <option value="sku">40 × 25 mm · 2 colunas (SKU)</option>
+            <option value="a6">100 × 150 mm (Master, Place, Flex, envio)</option>
+            <option value="fnsku">50 × 25 mm (Amazon FNSKU)</option>
+          </select>
+        </label>
+        <div id="calibRows" class="calib-rows"></div>
+        <div class="calib-actions">
+          <button id="alignTestBtn" class="btn btn-secondary" type="button">Imprimir teste de alinhamento</button>
+          <button id="calibResetBtn" class="btn btn-ghost" type="button">Voltar ao padrão</button>
+        </div>
+      </section>
+    </form>
+  </dialog>
+
+  <!-- Progresso -->
+  <div id="progress" class="progress" hidden>
+    <div class="progress-box">
+      <div class="progress-art" aria-hidden="true">
+        <svg class="mini-printer" viewBox="0 0 120 90">
+          <g class="mp-paper"><rect x="34" y="4" width="52" height="40" rx="4" fill="#fff" stroke="#dfe3ea"/><rect x="40" y="12" width="26" height="4" rx="2" fill="#0A1222"/><g fill="#0A1222"><rect x="40" y="22" width="2" height="12"/><rect x="44" y="22" width="1.5" height="12"/><rect x="48" y="22" width="3" height="12"/><rect x="53" y="22" width="1.5" height="12"/><rect x="57" y="22" width="2" height="12"/><rect x="61" y="22" width="3" height="12"/><rect x="66" y="22" width="1.5" height="12"/><rect x="70" y="22" width="2" height="12"/></g></g>
+          <rect x="14" y="36" width="92" height="46" rx="12" fill="url(#gNavy)"/>
+          <rect x="30" y="42" width="60" height="4" rx="2" fill="#000" opacity=".6"/>
+          <circle cx="92" cy="66" r="5" fill="url(#gOrange)" class="mp-led"/>
+        </svg>
+        <svg class="success-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M15 27l7 7 15-16"/></svg>
+      </div>
+      <b id="progressTitle">Processando…</b>
+      <div class="bar"><div id="progressBar"></div></div>
+      <span id="progressText" class="muted">&nbsp;</span>
+      <button id="progressCancel" class="btn btn-ghost btn-sm" type="button">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
