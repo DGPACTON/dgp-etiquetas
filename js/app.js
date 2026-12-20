@@ -7,7 +7,7 @@ import {
 } from "./printer.js";
 import { listHistory, getHistoryFile, addHistory } from "./store.js";
 
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const $ = id => document.getElementById(id);
 
 const ROLL_LAYOUTS = {
@@ -272,6 +272,9 @@ function showJob() {
   }
   if (a.kind === "zpl" && state.selected !== a.profileId && getProfile(a.profileId).roll !== getProfile(state.selected).roll) {
     warn.push(`O arquivo parece ser ${getProfile(a.profileId).name}. Confira se o tipo escolhido está certo.`);
+  }
+  if (a.kind === "zpl" && a.requestedQty > a.blocks.length) {
+    warn.push(`Atenção: o arquivo pede ${a.requestedQty} etiquetas (comando de quantidade ^PQ), mas tem ${a.blocks.length} modelo(s). O app imprime cada modelo 1 vez — ajuste "Cópias de cada" ou baixe o arquivo de novo no formato de colunas.`);
   }
   const blankCount = state.pages.length * L.columns - labels;
   if (blankCount > 0) warn.push(`${blankCount} etiqueta(s) do rolo vão sair em branco (quantidade ímpar no último par).`);

@@ -46,13 +46,19 @@ export function analyzeZpl(rawText) {
   let heightMm = ll ? ll / dpmm : null;
   let columns = repeated?.columns || 1;
 
+  const guessedW = !widthMm, guessedH = !heightMm;
   if (!widthMm) {
-    const maxX = maxNumber(sample, /\^F[OT]\s*(\d+)\s*,/gi) || 0;
-    widthMm = repeated ? repeated.stepDots * columns / dpmm : Math.max(40, Math.ceil((maxX + 80) / dpmm / 10) * 10);
+    // Borda direita real: início do campo + largura do bloco de texto (^FB), da caixa (^GB) ou da imagem (^GF).
+    const right = rightEdge(sample);
+    widthMm = repeated ? repeated.stepDots * columns / dpmm : Math.max(40, Math.ceil((right + 16) / dpmm / 10) * 10);
   }
   if (!heightMm) {
     const maxY = maxNumber(sample, /\^F[OT]\s*\d+\s*,\s*(\d+)/gi) || 0;
     heightMm = Math.ceil((maxY + 60) / dpmm / 5) * 5;
+  }
+  // Arquivo sem ^PW/^LL com cara de etiqueta de envio/caixa: usa o padrão 100 x 150 do rolo.
+  if ((guessedW || guessedH) && columns === 1 && heightMm >= 110 && heightMm <= 155 && widthMm >= 70 && widthMm <= 110) {
+    widthMm = 100; heightMm = 150;
   }
 
   // Duas colunas de 40 mm (rolo de 80 mm) mesmo sem layout repetido.
@@ -67,7 +73,9 @@ export function analyzeZpl(rawText) {
   return {
     ok: true, kind: "zpl", blocks, prefix, dpmm,
     widthMm: round1(widthMm), heightMm: round1(heightMm), columns, profileId,
-    pages: blocks.length
+    pages: blocks.length,
+    // Soma das quantidades pedidas com ^PQ (cada bloco sem ^PQ conta 1).
+    requestedQty: blocks.reduce((s, b) => s + Math.max(1, Number(b.match(/\^PQ\s*(\d+)/i)?.[1] || 1)), 0)
   };
 }
 
@@ -77,8 +85,28 @@ function classifyShipping(zpl) {
   if (/AMAZON/.test(t)) return "amz-envio";
   if (/SHOPEE/.test(t)) return "shopee";
   if (/TIKTOK|TIK TOK/.test(t)) return "tiktok";
+  // Etiqueta de volume/caixa para o Full (envio de estoque ao centro logístico): é a Master.
+  if (/ENTREGAR NA FULL|\^FDVOLUMES|CENTRO LOG|"CONTAINER_TYPE"|"T":"INB"/.test(t)) return "ml-master";
   if (/MERCADO ?ENVIOS|REMETENTE|DESTINAT|PACK ID|PACK_ID|ENVIO|VENDA/.test(t)) return "ml-place";
   return "ml-master";
+}
+
+// Maior coordenada X ocupada: cada ^FO/^FT conta até onde o campo termina, não onde começa.
+function rightEdge(zpl) {
+  let max = 0;
+  for (const m of zpl.matchAll(/\^F[OT]\s*(\d+)\s*,\s*\d+([\s\S]*?)\^FS/gi)) {
+    const x = Number(m[1]), body = m[2];
+    let w = 0;
+    const fb = body.match(/\^FB\s*(\d+)/i);
+    const gb = body.match(/\^GB\s*(\d+)/i);
+    const gf = body.match(/\^GF[ABC]\s*,\s*\d+\s*,\s*\d+\s*,\s*(\d+)/i);
+    if (fb) w = Math.max(w, Number(fb[1]));
+    if (gb) w = Math.max(w, Number(gb[1]));
+    if (gf) w = Math.max(w, Number(gf[1]) * 8);
+    if (!w) w = 64;   // texto solto: margem pequena além do início
+    max = Math.max(max, x + w);
+  }
+  return max;
 }
 
 function maxNumber(text, regex) {
@@ -91,15 +119,18 @@ function maxNumber(text, regex) {
 function detectRepeatedColumns(block, dpmm) {
   const re = /\^F[OT]\s*(\d+)\s*,\s*(\d+)([\s\S]*?)\^FS/gi;
   const groups = new Map();
-  let fields = 0, maxX = 0, m;
+  let fields = 0, maxX = 0, maxY = 0, m;
   while ((m = re.exec(block))) {
     const x = Number(m[1]), y = Number(m[2]);
-    const sig = `${y}|${m[3].replace(/\s+/g, "").toUpperCase()}`;
+    // Assinatura = altura + formatação do campo, sem o texto (^FD…): colunas com produtos
+    // diferentes lado a lado também contam como layout repetido.
+    const sig = `${y}|${m[3].replace(/\^FD[\s\S]*$/i, "").replace(/\s+/g, "").toUpperCase()}`;
     if (!groups.has(sig)) groups.set(sig, []);
     groups.get(sig).push(x);
-    fields++; maxX = Math.max(maxX, x);
+    fields++; maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
   }
-  if (fields < 4) return null;
+  // Só etiquetas pequenas (até ~45 mm de altura) vêm em colunas lado a lado.
+  if (fields < 4 || maxY > dpmm * 45) return null;
   const minDelta = dpmm * 15;
   const bins = new Map();
   for (const [sig, xs] of groups) {
