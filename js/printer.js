@@ -135,15 +135,46 @@ export function jobHeader(layout, settings) {
   ].join("\r\n"));
 }
 
+// TSPL: o CLS já deixa a página toda branca, então só mandamos os blocos que têm preto.
+// A imagem é cortada em faixas de BAND linhas; em cada faixa, trechos brancos com GAP bytes
+// ou mais (8 pontos por byte) ficam de fora. Em etiquetas 100x150 isso corta boa parte dos dados.
+const BAND = 24, GAP = 3;
+export function tsplBitmaps(mono) {
+  const { bits, wb, h } = mono;
+  const parts = [];
+  for (let y0 = 0; y0 < h; y0 += BAND) {
+    const rows = Math.min(BAND, h - y0);
+    const used = new Uint8Array(wb);
+    for (let y = y0; y < y0 + rows; y++) {
+      const off = y * wb;
+      for (let x = 0; x < wb; x++) if (bits[off + x]) used[x] = 1;
+    }
+    let x = 0;
+    while (x < wb) {
+      if (!used[x]) { x++; continue; }
+      let end = x, zeros = 0;
+      for (let k = x; k < wb; k++) {
+        if (used[k]) { end = k; zeros = 0; } else if (++zeros >= GAP) break;
+      }
+      const w = end - x + 1;
+      const data = new Uint8Array(w * rows);
+      for (let r = 0; r < rows; r++) {
+        const off = (y0 + r) * wb + x;
+        for (let k = 0; k < w; k++) data[r * w + k] = ~bits[off + k] & 0xff;   // TSPL: bit 0 = preto
+      }
+      parts.push(enc.encode(`BITMAP ${x * 8},${y0},${w},${rows},0,`), data, enc.encode("\r\n"));
+      x = end + 1;
+    }
+  }
+  return parts;
+}
+
 export function pageCommands(mono, settings, copies = 1) {
   if (settings.lang === "tspl") {
-    // TSPL: bit 0 = preto, então invertemos.
-    const inv = new Uint8Array(mono.bits.length);
-    for (let i = 0; i < inv.length; i++) inv[i] = ~mono.bits[i] & 0xff;
     return concat([
-      enc.encode(`CLS\r\nBITMAP 0,0,${mono.wb},${mono.h},0,`),
-      inv,
-      enc.encode(`\r\nPRINT 1,${copies}\r\n`)
+      enc.encode("CLS\r\n"),
+      ...tsplBitmaps(mono),
+      enc.encode(`PRINT 1,${copies}\r\n`)
     ]);
   }
   // ZPL: ^GFA em hexadecimal, bit 1 = preto.
@@ -173,30 +204,55 @@ export const support = {
   ble: typeof navigator !== "undefined" && "bluetooth" in navigator
 };
 
+// A porta só fica aberta durante a impressão (e alguns segundos depois). Assim a mesma COM
+// continua livre para as impressoras do Windows (Etiqueta SKU / Etiqueta Master) e outros programas.
+const SERIAL_IDLE_MS = 5000;
 class SerialConnection {
-  constructor(port) { this.port = port; this.type = "serial"; this.writer = null; }
+  constructor(port) { this.port = port; this.type = "serial"; this.writer = null; this.idle = null; }
   get name() {
     const info = this.port.getInfo?.() || {};
     if (info.bluetoothServiceClassId) return "Impressora Bluetooth";
     if (info.usbVendorId) return "Impressora USB";
     return "Impressora (porta serial)";
   }
+  get baudRate() {
+    // Bluetooth (SPP): a velocidade é a do rádio; 115200 evita limitar a porta virtual.
+    // Porta serial de verdade (adaptador USB-serial): 9600, padrão de fábrica dessas impressoras.
+    return this.port.getInfo?.().bluetoothServiceClassId ? 115200 : 9600;
+  }
   async open() {
-    if (!this.port.writable) await this.port.open({ baudRate: 9600 });
-    this.writer = this.port.writable.getWriter();
+    await this.ensure();          // confirma que a porta abre
+    this.scheduleRelease();
+  }
+  async ensure() {
+    clearTimeout(this.idle);
+    if (!this.port.writable) await this.port.open({ baudRate: this.baudRate, bufferSize: 65536 });
+    if (!this.writer) this.writer = this.port.writable.getWriter();
   }
   async write(bytes, onChunk) {
+    await this.ensure();
     const size = 4096;
-    for (let o = 0; o < bytes.length; o += size) {
-      await this.writer.write(bytes.subarray(o, o + size));
-      onChunk?.(Math.min(bytes.length, o + size));
+    try {
+      for (let o = 0; o < bytes.length; o += size) {
+        await this.writer.write(bytes.subarray(o, o + size));
+        onChunk?.(Math.min(bytes.length, o + size));
+      }
+    } finally {
+      this.scheduleRelease();
     }
   }
-  async close() {
-    try { this.writer?.releaseLock(); } catch { /* */ }
-    try { await this.port.close(); } catch { /* */ }
-    this.writer = null;
+  scheduleRelease() {
+    clearTimeout(this.idle);
+    this.idle = setTimeout(() => this.release(), SERIAL_IDLE_MS);
   }
+  async release() {
+    clearTimeout(this.idle);
+    try { await this.writer?.close(); } catch { /* */ }
+    try { this.writer?.releaseLock(); } catch { /* */ }
+    this.writer = null;
+    try { await this.port.close(); } catch { /* */ }
+  }
+  async close() { await this.release(); }
 }
 
 class BleConnection {
@@ -273,15 +329,29 @@ export async function disconnect() {
 // Envia uma lista de páginas. pages: [{ src }], layout, settings.
 export async function printPages(pages, layout, settings, { copies = 1, onProgress, isCancelled } = {}) {
   if (!current) throw new Error("Nenhuma impressora conectada.");
+  const t0 = performance.now();
+  let sent = 0, sendMs = 0;
   await current.write(jobHeader(layout, settings));
   for (let i = 0; i < pages.length; i++) {
     if (isCancelled?.()) throw new Error("cancelado");
     const strip = await composeStrip(pages[i].src, layout, settings);
     const bytes = pageCommands(toMono(strip, settings), settings, copies);
+    const s0 = performance.now();
     await current.write(bytes);
+    sendMs += performance.now() - s0;
+    sent += bytes.length;
     onProgress?.(i + 1, pages.length);
     await tick();
   }
+  // Medição guardada para diagnóstico (velocidade da conexão com a impressora).
+  const stats = {
+    pages: pages.length, kb: +(sent / 1024).toFixed(1),
+    totalS: +((performance.now() - t0) / 1000).toFixed(1), sendS: +(sendMs / 1000).toFixed(1),
+    kbPerS: sendMs ? +((sent / 1024) / (sendMs / 1000)).toFixed(1) : null, conn: current.type
+  };
+  try { localStorage.setItem("dgp-ultima-impressao", JSON.stringify({ ...stats, at: new Date().toISOString() })); } catch { /* */ }
+  console.info("[DGP] impressão", stats);
+  return stats;
 }
 
 /* ===================== teste de alinhamento ===================== */

@@ -7,7 +7,7 @@ import {
 } from "./printer.js";
 import { listHistory, getHistoryFile, addHistory } from "./store.js";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const $ = id => document.getElementById(id);
 
 const ROLL_LAYOUTS = {
@@ -606,7 +606,15 @@ function registerServiceWorker() {
   // Em teste local o modo offline só liga com ?sw=1, para não guardar versões antigas.
   if (local && !new URLSearchParams(location.search).has("sw")) return;
   if (location.protocol !== "https:" && !local) return;
+  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").catch(() => { /* app continua funcionando sem modo offline */ });
+  // Versão nova publicada: recarrega para usá-la, mas só quando não há etiqueta aberta nem impressão em andamento.
+  let pending = false;
+  const reloadWhenIdle = () => {
+    if (!state.busy && !state.file) location.reload();
+    else if (!pending) { pending = true; toast("Nova versão do app pronta. Ela entra na próxima vez que abrir.", "ok"); }
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) reloadWhenIdle(); });
 }
 
 function handleLaunchFiles() {
