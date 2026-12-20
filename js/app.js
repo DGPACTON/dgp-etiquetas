@@ -7,7 +7,7 @@ import {
 } from "./printer.js";
 import { listHistory, getHistoryFile, addHistory } from "./store.js";
 
-const VERSION = "1.0.2";
+const VERSION = "1.1.0";
 const $ = id => document.getElementById(id);
 
 const ROLL_LAYOUTS = {
@@ -52,7 +52,16 @@ const ICONS = {
   "tiktok": "M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z",
   "custom": "M17 15h2V7a2 2 0 0 0-2-2H9v2h8zM7 17V1H5v4H1v2h4v10a2 2 0 0 0 2 2h10v4h2v-4h4v-2z"
 };
-const icon = (id, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" d="${ICONS[id] || ICONS.custom}"/></svg>`;
+// Pictogramas de traço dos tipos do Mercado Livre (geometria da etiqueta).
+const PICTOS = {
+  "ml-sku": `<rect x="2.5" y="9" width="12.5" height="14" rx="1.5"/><rect x="17" y="9" width="12.5" height="14" rx="1.5"/><path d="M5.5 13v6M8 13v6M10.5 13v6M20 13v6M22.5 13v6M25 13v6" stroke-width="1.4"/>`,
+  "ml-master": `<path d="M16 3 4 9v14l12 6 12-6V9z"/><path d="M4 9l12 6 12-6M16 15v14"/>`,
+  "ml-place": `<path d="M5 13h22v15H5z"/><path d="M4 13l2.5-8h19l2.5 8"/><path d="M13 28v-8h6v8"/>`,
+  "ml-flex": `<path d="M18 3 7 18h8l-2 11 12-16h-8z"/>`
+};
+const icon = (id, size = 22) => PICTOS[id]
+  ? `<svg viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${PICTOS[id]}</svg>`
+  : `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" d="${ICONS[id] || ICONS.custom}"/></svg>`;
 
 function buildProfiles() {
   const make = p => {
@@ -81,8 +90,11 @@ function bindEvents() {
   $("fileInput").addEventListener("change", () => { const f = $("fileInput").files[0]; $("fileInput").value = ""; if (f) openFile(f); });
 
   // Arrastar e soltar em qualquer lugar da janela.
-  ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("dropZone").classList.add("dragover"); }));
-  ["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === "drop" || !e.relatedTarget) $("dropZone").classList.remove("dragover"); }));
+  ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("dropZone").classList.add("dragover"); document.body.classList.add("dragging"); }));
+  ["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === "drop" || !e.relatedTarget) { $("dropZone").classList.remove("dragover"); document.body.classList.remove("dragging"); } }));
+  $("emptyJob").addEventListener("click", () => $("fileInput").click());
+  $("previewImg").addEventListener("load", fitFrame);
+  window.addEventListener("resize", fitFrame);
   document.addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f) openFile(f); });
 
   $("closeJobBtn").addEventListener("click", () => { clearJob(); $("fileInput").click(); });
@@ -281,6 +293,10 @@ function showJob() {
   $("jobWarning").hidden = !warn.length;
   $("jobWarning").textContent = warn.join(" ");
 
+  $("dimW").textContent = L.columns > 1 ? `${fmt(L.labelW * L.columns)} mm (${L.columns} × ${fmt(L.labelW)})` : `${fmt(L.labelW)} mm`;
+  $("dimH").textContent = `${fmt(L.labelH)} mm`;
+  buildThumbs();
+
   $("rangeUnit").textContent = L.columns > 1 ? "pares" : "etiquetas";
   $("rangeFrom").max = $("rangeTo").max = String(state.pages.length);
   if (Number($("rangeTo").value) > state.pages.length || state.range === "all") $("rangeTo").value = String(state.pages.length);
@@ -316,6 +332,51 @@ async function refreshPreview(direction = 0) {
   $("previewPos").textContent = unit;
   $("prevBtn").disabled = i === 0;
   $("nextBtn").disabled = i >= state.pages.length - 1;
+  markThumb();
+}
+
+// Encaixa a etiqueta no espaço da prévia mantendo a proporção (as marcas de corte acompanham).
+function fitFrame() {
+  const img = $("previewImg"), stage = $("previewStage"), frame = $("previewFrame");
+  if (!img.naturalWidth || $("jobCard").hidden) return;
+  const cs = getComputedStyle(stage);
+  const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const ratio = img.naturalWidth / img.naturalHeight;
+  const fw = Math.max(40, Math.min(w, h * ratio, 900));
+  frame.style.width = `${Math.round(fw)}px`;
+  frame.style.height = `${Math.round(fw / ratio)}px`;
+}
+
+// Faixa de miniaturas de todas as etiquetas (toque para ir direto a uma delas).
+let thumbsFor = null;
+function buildThumbs() {
+  const box = $("thumbs");
+  if (thumbsFor === state.pages) return;
+  thumbsFor = state.pages;
+  box.innerHTML = "";
+  if (state.pages.length < 2) return;
+  const frag = document.createDocumentFragment();
+  state.pages.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "thumb"; b.dataset.i = String(i);
+    b.innerHTML = `<img loading="lazy" decoding="async" alt=""><span>${String(i + 1).padStart(2, "0")}</span>`;
+    b.querySelector("img").src = p.src;
+    b.addEventListener("click", () => { if (i !== state.index) { const d = i > state.index ? 1 : -1; state.index = i; if (state.range === "current") updatePrintButton(); refreshPreview(d); } });
+    frag.appendChild(b);
+  });
+  box.appendChild(frag);
+}
+function markThumb() {
+  const box = $("thumbs");
+  box.querySelector(".thumb.on")?.classList.remove("on");
+  const t = box.children[state.index];
+  if (!t) return;
+  t.classList.add("on");
+  // Rola só a faixa (sem mexer na página).
+  const left = t.offsetLeft - box.offsetLeft, right = left + t.offsetWidth;
+  if (left < box.scrollLeft + 20) box.scrollTo({ left: left - 40, behavior: "smooth" });
+  else if (right > box.scrollLeft + box.clientWidth - 20) box.scrollTo({ left: right - box.clientWidth + 40, behavior: "smooth" });
 }
 
 function movePreview(d) {

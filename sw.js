@@ -1,9 +1,13 @@
 // Modo offline e recebimento de arquivos pelo "Compartilhar" do Android.
-const VERSION = "dgp-etiquetas-v1.0.2";
+const VERSION = "dgp-etiquetas-v1.1.0";
 const FILES = [
   "./",
   "index.html",
   "css/app.css",
+  "fonts/manrope.woff2",
+  "fonts/plexmono-400.woff2",
+  "fonts/plexmono-500.woff2",
+  "fonts/plexmono-600.woff2",
   "js/app.js",
   "js/labels.js",
   "js/printer.js",
