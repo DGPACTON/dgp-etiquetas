@@ -1,5 +1,5 @@
 // Modo offline e recebimento de arquivos pelo "Compartilhar" do Android.
-const VERSION = "dgp-etiquetas-v1.1.1";
+const VERSION = "dgp-etiquetas-v1.1.2";
 const FILES = [
   "./",
   "index.html",
@@ -26,7 +26,10 @@ const FILES = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" ignora a cópia do navegador (o GitHub guarda até 10 min) e baixa a versão nova de verdade.
+  event.waitUntil(caches.open(VERSION)
+    .then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {

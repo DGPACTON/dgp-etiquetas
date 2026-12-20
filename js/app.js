@@ -7,7 +7,7 @@ import {
 } from "./printer.js";
 import { listHistory, getHistoryFile, addHistory } from "./store.js";
 
-const VERSION = "1.1.1";
+const VERSION = "1.1.2";
 const $ = id => document.getElementById(id);
 
 const ROLL_LAYOUTS = {
